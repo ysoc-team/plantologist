@@ -82,13 +82,17 @@ def model_predict(img_path, model):
 def upload():
     if request.method == 'POST':
         # Get the file from post request
-        f = request.files['image']
+       if 'image' not in request.files:
+    return jsonify({"error": "No image file provided"}), 400
+    f = request.files['image']
 
         # Save the file to ./uploads
         basepath = os.path.dirname(__file__)
-        file_path = os.path.join(
-            basepath, 'uploads', secure_filename(f.filename))
-        f.save(file_path)
+        upload_dir = os.path.join(basepath, 'uploads')
+        os.makedirs(upload_dir, exist_ok=True)
+
+        file_path = os.path.join(upload_dir, secure_filename(f.filename))
+
 
         # Make prediction
         preds = model_predict(file_path, model)
@@ -97,7 +101,7 @@ def upload():
         confidence=round(preds[0][idx] * 100, 1)
         os.remove(file_path)
         return jsonify({"prediction": disease,"confidence":confidence}), 200
-    return none    
+    return None  
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5000, debug=True)
